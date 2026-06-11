@@ -1,0 +1,47 @@
+# Cấu hình pipeline fact-checking tim mạch
+
+guard:
+  # Classifier fine-tuned (PhoBERT). Nếu chưa train, để null -> dùng fallback rule+NER
+  classifier_path: models/guard_phobert
+  base_model: vinai/phobert-base-v2
+  threshold: 0.5
+  labels:
+    - factual_claim
+    - question
+    - personal_opinion
+    - personal_diagnosis
+    - other
+
+translation:
+  model: vinai/vinai-translate-vi2en-v2   # fallback: facebook/nllb-200-distilled-600M
+  max_length: 256
+
+retrieval:
+  embedding_model: pritamdeka/S-PubMedBert-MS-MARCO
+  index_path: data/index/corpus.faiss
+  metadata_path: data/index/corpus_meta.json
+  top_k: 8
+  min_score: 0.45   # bỏ evidence có cosine < ngưỡng (lọc tài liệu lạc đề trước NLI)
+  reranker: null    # cross-encoder/ms-marco-MiniLM-L-6-v2 (bật nếu muốn)
+
+nli:
+  models:
+    - MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
+  # thêm model thứ 2 để ensemble nếu GPU ổn:
+  #  - facebook/bart-large-mnli
+  max_length: 512
+
+aggregation:
+  # score = retrieval_score * nli_confidence, tổng theo nhãn
+  min_evidence: 2
+
+verdict:
+  # Neutral = "evidence không nói về claim" -> coi như bỏ phiếu trắng.
+  # Quyết định dựa trên tỉ lệ support/refute trong phần directional (support+refute).
+  decision_threshold: 0.6   # share của bên thắng trong directional để ra kết luận
+  min_directional: 0.15     # weight tuyệt đối của evidence directional mạnh nhất;
+                            # dưới mức này = claim không được đề cập = INSUFFICIENT
+
+explanation:
+  mode: template            # template | ollama
+  ollama_model: qwen2.5:7b

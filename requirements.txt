@@ -1,0 +1,28 @@
+# Core ML (cài sau cùng, nặng)
+torch
+transformers>=4.44
+sentence-transformers>=3.0
+datasets
+accelerate
+
+# Vector search
+faiss-cpu
+
+# Tiếng Việt
+pyvi
+
+# Tokenizer cho mBART / NLLB / DeBERTa-v3
+sentencepiece
+protobuf
+
+# Data / utils
+numpy
+pandas
+scikit-learn
+pyyaml
+
+# Crawl PubMed (tùy chọn, cho build corpus)
+biopython
+
+# Demo UI
+streamlit
