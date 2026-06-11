@@ -1,0 +1,44 @@
+aspirin
+statin
+atorvastatin
+rosuvastatin
+simvastatin
+metoprolol
+bisoprolol
+atenolol
+amlodipine
+nifedipine
+losartan
+valsartan
+telmisartan
+enalapril
+lisinopril
+captopril
+warfarin
+heparin
+clopidogrel
+rivaroxaban
+apixaban
+dabigatran
+digoxin
+furosemide
+spironolactone
+hydrochlorothiazide
+nitroglycerin
+isosorbide
+thuốc hạ huyết áp
+thuốc huyết áp
+thuốc hạ mỡ máu
+thuốc chống đông
+thuốc chống đông máu
+thuốc loãng máu
+thuốc lợi tiểu
+thuốc trợ tim
+thuốc chẹn beta
+thuốc giãn mạch
+vắc xin
+vaccine
+kháng sinh
+thuốc giảm đau
+paracetamol
+ibuprofen
