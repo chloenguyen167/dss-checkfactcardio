@@ -220,3 +220,6 @@ __marimo__/
 # Project artifacts
 models/
 data/index/
+
+# Large corpus source (81MB) — rebuild index from local copy
+data/corpus/sources/articles_skds.csv

@@ -43,7 +43,6 @@ if st.button("Kiểm chứng", type="primary") and claim.strip():
 
     ents = ", ".join(f"{e.text} ({e.label})" for e in g.entities) or "—"
     st.success(f"✅ Claim hợp lệ (confidence: {g.confidence:.2f}) | Entities: {ents}")
-    st.write(f"**Bản dịch (EN):** {result.claim_en}")
 
     # Verdict
     v = result.verdict

@@ -1,9 +1,9 @@
-"""Orchestrator: nối 7 bước của pipeline fact-checking.
+"""Orchestrator: nối các bước của pipeline fact-checking (tiếng Việt end-to-end).
 
-Input -> Guard -> Dịch VI->EN -> RAG Retrieval -> NLI -> Aggregation
-      -> Verdict -> Explanation (tiếng Việt).
+Input -> Guard -> RAG Retrieval -> NLI -> Aggregation -> Verdict
+      -> Explanation. Corpus và NLI đều tiếng Việt nên KHÔNG dịch VI->EN.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .aggregation import AggregatedScores, Aggregator
 from .config import load_config
@@ -11,7 +11,6 @@ from .explanation import Explainer
 from .guard import Guard, GuardResult
 from .nli import NLIEnsemble
 from .retrieval import Retriever
-from .translation import Translator
 from .verdict import Verdict, VerdictEngine
 
 
@@ -19,7 +18,6 @@ from .verdict import Verdict, VerdictEngine
 class PipelineResult:
     claim_vi: str
     guard: GuardResult
-    claim_en: str | None = None
     aggregated: AggregatedScores | None = None
     verdict: Verdict | None = None
     explanation: str | None = None
@@ -30,7 +28,6 @@ class FactCheckPipeline:
         cfg = load_config(config_path)
         self.cfg = cfg
         self.guard = Guard(cfg)
-        self.translator = Translator(cfg)
         self.retriever = Retriever(cfg)
         self.nli = NLIEnsemble(cfg)
         self.aggregator = Aggregator(cfg)
@@ -44,14 +41,11 @@ class FactCheckPipeline:
         if not guard_result.valid:
             return result
 
-        # Gate: dịch + chuẩn hóa VI -> EN
-        result.claim_en = self.translator.vi2en(claim_vi)
+        # 3. RAG retrieval (tiếng Việt)
+        evidences = self.retriever.retrieve(claim_vi)
 
-        # 3. RAG retrieval
-        evidences = self.retriever.retrieve(result.claim_en)
-
-        # 4. NLI từng cặp (claim, evidence)
-        pairs = [(ev, self.nli.classify(result.claim_en, ev.text)) for ev in evidences]
+        # 4. NLI từng cặp (claim, evidence) — cùng tiếng Việt
+        pairs = [(ev, self.nli.classify(claim_vi, ev.text)) for ev in evidences]
 
         # 5. Aggregation
         result.aggregated = self.aggregator.aggregate(pairs)
@@ -61,6 +55,6 @@ class FactCheckPipeline:
 
         # 7. Explanation (tiếng Việt)
         result.explanation = self.explainer.explain(
-            claim_vi, result.claim_en, result.verdict, result.aggregated
+            claim_vi, claim_vi, result.verdict, result.aggregated
         )
         return result

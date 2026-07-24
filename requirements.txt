@@ -8,6 +8,9 @@ accelerate
 # Vector search
 faiss-cpu
 
+# Azure OpenAI (contextual retrieval + HyDE)
+openai>=1.40
+
 # Tiếng Việt
 pyvi
 

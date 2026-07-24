@@ -12,12 +12,33 @@ guard:
     - personal_diagnosis
     - other
 
-translation:
-  model: vinai/vinai-translate-vi2en-v2   # fallback: facebook/nllb-200-distilled-600M
-  max_length: 256
+# Corpus tiếng Việt: build index từ các nguồn dưới. Chạy scripts/build_index.py.
+corpus:
+  sources:
+    - path: data/corpus/sources/articles_skds.csv
+      format: csv
+      text_field: content
+      title_field: title
+      source_field: source
+      url_field: link
+    - path: data/corpus/sources/vifactcheck_health.jsonl
+      format: jsonl
+      text_field: main_text
+      title_field: claim
+      source_field: author
+      url_field: url
+  chunk:
+    max_sentences: 4      # cửa sổ trượt ~4 câu / chunk
+    overlap_sentences: 1  # trùng 1 câu giữa 2 chunk liền kề
+    max_chars: 700        # cắt cứng nếu chunk quá dài
+    min_chars: 40         # bỏ chunk quá ngắn
+  filter:
+    enabled: false        # true = chỉ giữ chunk chứa >=1 term gazetteer tim mạch
+                          # (giảm số chunk + tăng độ chính xác cho domain tim mạch)
 
 retrieval:
-  embedding_model: pritamdeka/S-PubMedBert-MS-MARCO
+  # Bi-encoder tiếng Việt (PhoBERT-based). Input cần tách từ bằng ViTokenizer.
+  embedding_model: bkai-foundation-models/vietnamese-bi-encoder
   index_path: data/index/corpus.faiss
   metadata_path: data/index/corpus_meta.json
   top_k: 8
@@ -26,9 +47,8 @@ retrieval:
 
 nli:
   models:
-    - MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
-  # thêm model thứ 2 để ensemble nếu GPU ổn:
-  #  - facebook/bart-large-mnli
+    # NLI đa ngữ (có tiếng Việt): entailment/neutral/contradiction.
+    - MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mio7lang
   max_length: 512
 
 aggregation:
@@ -45,3 +65,27 @@ verdict:
 explanation:
   mode: template            # template | ollama
   ollama_model: qwen2.5:7b
+
+# Azure OpenAI (contextual retrieval khi build index + HyDE khi truy vấn).
+# Auth = API key qua biến môi trường. chat_deployment = TÊN DEPLOYMENT trên Azure.
+azure:
+  endpoint_env: AZURE_OPENAI_ENDPOINT
+  api_key_env: AZURE_OPENAI_API_KEY
+  api_version: "2024-10-21"   # >= 2024-10-01-preview để có prompt caching
+  chat_deployment: gpt-4o-mini
+  max_retries: 4
+
+# Contextual Retrieval (Anthropic): LLM sinh 1-2 câu ngữ cảnh cho mỗi chunk,
+# prepend vào chunk trước khi embed. Bài viết đặt ở đầu prompt -> tái dùng cache.
+contextual:
+  enabled: true
+  workers: 8                  # song song theo TÀI LIỆU (chunk cùng bài chia sẻ cache)
+  max_doc_chars: 8000         # cắt bài quá dài khi đưa vào prompt
+  max_tokens: 120
+  cache_path: data/index/context_cache.jsonl   # resume được nếu chạy lại
+
+# HyDE (query-time): LLM sinh đoạn giả định cho claim, embed đoạn đó để retrieve.
+# NLI vẫn dùng claim gốc. Tắt/không có Azure -> fallback embed claim gốc.
+hyde:
+  enabled: true
+  max_tokens: 200
