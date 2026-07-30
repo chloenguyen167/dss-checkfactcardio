@@ -28,7 +28,6 @@ def main():
 
     print(f"[GUARD OK] confidence={r.guard.confidence:.2f} "
           f"entities={[e.text for e in r.guard.entities]}")
-    print(f"EN: {r.claim_en}")
     print(f"\n=== VERDICT: {r.verdict.label} (conf={r.verdict.confidence:.2f}) ===")
     print(f"scores: support={r.aggregated.support:.2f} "
           f"refute={r.aggregated.refute:.2f} neutral={r.aggregated.neutral:.2f}")
